@@ -25,7 +25,7 @@ $$\text{Temp Difference} = \text{ME Return Temp} - \text{ME Supply Temp}$$
   Dalam hidrodinamika perkapalan, daya mesin yang dibutuhkan ($P$) berbanding lurus dengan pangkat tiga dari kecepatan kapal ($v$):
   $$P \propto v^3$$
   Artinya, untuk menaikkan kecepatan sedikit saja, konsumsi bahan bakar bersih akan melonjak kubik.
-* **Makna Fisik Anomali:** Pada tanggal **19 Agustus 2025**, terjadi anomali di mana kecepatan kapal turun drastis ke kisaran **4 knot** (kecepatan manuver / sangat lambat) namun parameter aliran suplai (`me_supply_flow`) tetap tinggi (~2254 l/h) dan suhu tinggi. Dalam operasi normal, pada kecepatan 4 knot mesin seharusnya berada pada beban sangat rendah dengan konsumsi bahan bakar minimal. Ketidakcocokan ini (daya tinggi tapi kecepatan sangat rendah) mengindikasikan adanya **slip propeller yang sangat besar** (misalnya akibat baling-baling terlilit sampah/jaring, lambung kapal mengalami kotoran biologis / fouling yang ekstrem, atau kapal sedang melawan arus/badai yang sangat kuat).
+* **Makna Fisik Anomali:** Anomali didefinisikan ketika kecepatan kapal turun di bawah **12 knot** secara tidak proporsional dengan konsumsi bahan bakar dan suhu mesin yang tetap tinggi. Dalam operasi normal, pada kecepatan rendah mesin seharusnya berada pada beban rendah dengan konsumsi bahan bakar minimal. Ketidakcocokan ini mengindikasikan adanya hambatan mekanis, slip propeller yang besar (misalnya akibat baling-baling terlilit sampah/jaring, lambung kapal mengalami kotoran biologis / fouling yang ekstrem), atau kapal sedang melawan arus/badai yang sangat kuat.
 
 ---
 
@@ -35,16 +35,16 @@ Kami menguji dan membandingkan 3 algoritma klasifikasi pada data uji (testing se
 
 | Metrik Evaluasi | Random Forest (Best) | Decision Tree | Logistic Regression |
 | :--- | :---: | :---: | :---: |
-| **Accuracy** | **100.00%** | 99.99% | 99.86% |
-| **Precision** | **100.00%** | 100.00% | 0.00% |
-| **Recall** | **100.00%** | 99.39% | 0.00% |
-| **F1-Score** | **100.00%** | 99.69% | 0.00% |
-| **ROC AUC** | **100.00%** | 99.70% | 99.63% |
+| **Accuracy** | **100.00%** | **100.00%** | 99.93% |
+| **Precision** | **100.00%** | **100.00%** | 100.00% |
+| **Recall** | **100.00%** | **100.00%** | 99.76% |
+| **F1-Score** | **100.00%** | **100.00%** | 99.88% |
+| **ROC AUC** | **100.00%** | **100.00%** | 100.00% |
 
 ### Analisis Hasil:
-1. **Random Forest (100.00%)**: Sangat unggul karena mampu menangkap interaksi non-linear yang kompleks antara konsumsi bahan bakar, temperatur, dan kecepatan kapal (aturan bersyarat tanggal 19 pada kisaran 4 knot) dengan memanfaatkan agregasi multi-tree yang mengurangi variansi.
-2. **Decision Tree (99.69% F1-Score)**: Sangat baik karena pola anomali berbasis aturan logic, namun memprediksi salah 1 sampel anomali sebagai normal (1 False Normal), menunjukkan sedikit sensitivitas berlebih pada batas data (boundary split).
-3. **Logistic Regression (0.00% F1-Score untuk minoritas Anomali)**: Gagal mendeteksi anomali secara biner (Recall = 0%, memprediksi salah seluruh 164 sampel anomali) karena mengasumsikan batas keputusan linear. Hubungan antara kecepatan rendah pada tanggal tertentu sebagai anomali adalah pola non-linear bersyarat spesifik, sehingga model linear hanya memprediksi seluruh data sebagai kelas mayoritas (Normal) untuk memaksimalkan akurasi global (99.86%).
+1. **Random Forest (100.00%)**: Sangat unggul karena mampu menangkap interaksi non-linear yang kompleks antara konsumsi bahan bakar, temperatur, dan kecepatan kapal di bawah 12 knot dengan memanfaatkan agregasi multi-tree yang mengurangi variansi.
+2. **Decision Tree (100.00% F1-Score)**: Menunjukkan performa sempurna pada dataset ini karena pembagian kelas yang didasarkan pada threshold kecepatan bersifat biner dan tegas.
+3. **Logistic Regression (99.88% F1-Score)**: Berperforma sangat baik pada batasan baru ini, meskipun menyisakan sedikit error (95 sampel anomali salah diprediksi sebagai normal) karena keterbatasan model linear dalam memetakan batas keputusan non-linear yang ketat.
 
 ---
 

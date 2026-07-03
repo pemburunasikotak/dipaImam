@@ -112,3 +112,11 @@ Aplikasi web otomatis terbuka di browser Anda, biasanya pada alamat `http://loca
 ## 📊 Hasil Evaluasi Model
 Setelah Anda menjalankan proses training, Anda dapat melihat hasil evaluasi metrik akurasi, presisi, recall, dan f1-score di terminal. Visualisasi grafik matriks kebingungan (confusion matrix) dan tingkat kepentingan fitur (feature importance) akan tersimpan di dalam folder `model/`.
 # dipaImam
+
+
+
+# Catatan 
+Tambah Threshhold untuk normalisasi data menggunakan metode min-max dengan range 0-1
+Tambah Statistik deskripsi dataset (MIN, MAX, Mean, STD)
+Buat Jumlah Total, Cleaning data, Jumlah Training, Jumlah Testing, Jumlah Data Normal, Jumlah Data Anomali
+Untuk metric gunakan confusion matrix, precision, recall, f1 score, dan roc auc

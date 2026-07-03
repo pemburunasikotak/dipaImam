@@ -76,11 +76,10 @@ def process_and_combine_logs():
     # Default status adalah Normal
     df_all['status'] = 'Normal'
     
-    # Flag sebagai Anomali pada tanggal 19 Agustus jika speed through water di range 4 knot (4.0 s/d 5.0 knot)
-    is_aug_19 = df_all['timestamp'].str.contains('2025-08-19', na=False)
-    is_speed_4kn = (df_all['speed_through_water'] >= 4.0) & (df_all['speed_through_water'] <= 5.0)
+    # Flag sebagai Anomali jika speed through water di bawah 12 knot di semua file
+    is_speed_under_12 = df_all['speed_through_water'] < 12.0
     
-    df_all.loc[is_aug_19 & is_speed_4kn, 'status'] = 'Anomali'
+    df_all.loc[is_speed_under_12, 'status'] = 'Anomali'
     
     # Menyimpan dataset akhir
     df_all.to_csv(output_path, index=False)
