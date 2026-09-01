@@ -90,13 +90,13 @@ def plot_confusion_matrix(cm, save_path=None):
     plt.figure(figsize=(6, 5))
     # Menggunakan palet warna kustom modern
     sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
-                xticklabels=['Normal', 'Anomali'], 
-                yticklabels=['Normal', 'Anomali'],
+                xticklabels=['Normal', 'Anomaly'], 
+                yticklabels=['Normal', 'Anomaly'],
                 cbar=True, annot_kws={"size": 14})
     
-    plt.title('Confusion Matrix - Deteksi Anomali Emisi Kapal', fontsize=14, pad=15)
-    plt.ylabel('Aktual (Actual Status)', fontsize=12)
-    plt.xlabel('Prediksi (Predicted Status)', fontsize=12)
+    plt.title('Confusion Matrix - Ship Emission Anomaly Detection', fontsize=14, pad=15)
+    plt.ylabel('Actual Status', fontsize=12)
+    plt.xlabel('Predicted Status', fontsize=12)
     plt.tight_layout()
     
     if save_path:
@@ -120,8 +120,8 @@ def plot_feature_importance(model, feature_names, save_path=None):
     sns.barplot(x=sorted_importances, y=sorted_features, hue=sorted_features, palette='viridis', legend=False)
     
     plt.title('Feature Importance - Random Forest Classifier', fontsize=14, pad=15)
-    plt.xlabel('Tingkat Kepentingan (Importance Score)', fontsize=12)
-    plt.ylabel('Fitur Operasional', fontsize=12)
+    plt.xlabel('Importance Score', fontsize=12)
+    plt.ylabel('Operational Features', fontsize=12)
     plt.tight_layout()
     
     if save_path:
@@ -155,8 +155,8 @@ def plot_classification_metrics(metrics, save_path=None):
                     ha='center', va='center', 
                     fontsize=12, fontweight='bold', color='white')
                     
-    plt.title('Metrik Klasifikasi Akhir (Testing Set)', fontsize=14, pad=15)
-    plt.ylabel('Skor Persentase (%)', fontsize=12)
+    plt.title('Final Classification Metrics (Testing Set)', fontsize=14, pad=15)
+    plt.ylabel('Percentage Score (%)', fontsize=12)
     plt.ylim([0, 110])
     plt.grid(axis='y', linestyle='--', alpha=0.5)
     plt.tight_layout()
@@ -186,10 +186,10 @@ def plot_dataset_split(y_train, y_test, save_path=None):
     
     fig, ax = plt.subplots(figsize=(8, 6))
     rects1 = ax.bar(x - width/2, normal_counts, width, label='Normal', color='#1f77b4')
-    rects2 = ax.bar(x + width/2, anomaly_counts, width, label='Anomali', color='#d62728')
+    rects2 = ax.bar(x + width/2, anomaly_counts, width, label='Anomaly', color='#d62728')
     
-    ax.set_ylabel('Jumlah Sampel (Baris Data)', fontsize=12)
-    ax.set_title('Perbandingan Jumlah Data Training & Testing\n(dan Distribusi Normal vs Anomali)', fontsize=14, pad=15)
+    ax.set_ylabel('Number of Samples', fontsize=12)
+    ax.set_title('Comparison of Training & Testing Data Volume\n(and Normal vs Anomaly Distribution)', fontsize=14, pad=15)
     ax.set_xticks(x)
     ax.set_xticklabels(categories, fontsize=12)
     ax.legend(fontsize=11)
@@ -236,8 +236,8 @@ def plot_algorithm_comparison(comparison_df, save_path=None):
                         fontsize=9, fontweight='bold',
                         xytext=(0, 3), textcoords='offset points')
                         
-    plt.title('Perbandingan Performa Multi-Algoritma Classifier', fontsize=14, pad=15)
-    plt.ylabel('Skor Persentase (%)', fontsize=12)
+    plt.title('Multi-Algorithm Classifier Performance Comparison', fontsize=14, pad=15)
+    plt.ylabel('Percentage Score (%)', fontsize=12)
     plt.ylim([0, 115])
     plt.grid(axis='y', linestyle='--', alpha=0.5)
     plt.legend(loc='lower right', fontsize=10)
@@ -249,5 +249,104 @@ def plot_algorithm_comparison(comparison_df, save_path=None):
         print(f"Grafik Perbandingan Algoritma disimpan ke: {save_path}")
     plt.close()
 
+def plot_shap_summary(model, X_data, feature_names, save_path=None):
+    """
+    Memvisualisasikan SHAP summary plot untuk menjelaskan kontribusi fitur pada keputusan model.
+    """
+    import shap
+    import pandas as pd
+    
+    # Random Forest menggunakan TreeExplainer
+    explainer = shap.TreeExplainer(model)
+    
+    # Jika data terlalu besar, kita bisa menggunakan sample untuk visualisasi agar lebih cepat
+    if len(X_data) > 5000:
+        np.random.seed(42)
+        indices = np.random.choice(range(len(X_data)), size=5000, replace=False)
+        X_sample = X_data[indices]
+    else:
+        X_sample = X_data
 
+    # Jika X_sample berupa numpy array, ubah menjadi DataFrame agar feature names terlihat
+    if isinstance(X_sample, np.ndarray):
+        X_sample_df = pd.DataFrame(X_sample, columns=feature_names)
+    else:
+        X_sample_df = X_sample
+        
+    shap_values = explainer.shap_values(X_sample_df)
+    
+    # SHAP returns a list of arrays for classification (one array per class). We want the positive class (anomali)
+    if isinstance(shap_values, list):
+        shap_values_to_plot = shap_values[1]
+    else:
+        shap_values_to_plot = shap_values
+
+    plt.figure(figsize=(10, 6))
+    shap.summary_plot(shap_values_to_plot, X_sample_df, plot_type="dot", show=False)
+    
+    # Title and styling
+    plt.title('SHAP Summary Plot - Feature Contributions', fontsize=14, pad=15)
+    plt.tight_layout()
+    
+    if save_path:
+        os.makedirs(os.path.dirname(save_path), exist_ok=True)
+        plt.savefig(save_path, dpi=300, bbox_inches='tight')
+        print(f"Grafik SHAP Summary disimpan ke: {save_path}")
+    plt.close()
+
+def plot_grid_search_results(grid_search, save_path=None):
+    """
+    Memvisualisasikan hasil GridSearchCV (hyperparameter tuning).
+    Menampilkan rata-rata skor (F1) untuk setiap kombinasi parameter dalam bentuk bar chart.
+    """
+    import pandas as pd
+    
+    results = pd.DataFrame(grid_search.cv_results_)
+    
+    # Ambil kolom parameter yang digunakan
+    param_cols = [c for c in results.columns if c.startswith('param_')]
+    
+    # Buat nama label untuk setiap kombinasi
+    labels = []
+    for index, row in results.iterrows():
+        label_parts = []
+        for col in param_cols:
+            param_name = col.replace('param_', '')
+            val = row[col]
+            label_parts.append(f"{param_name}={val}")
+        labels.append("\n".join(label_parts)) # Gunakan newline agar tidak terlalu panjang
+        
+    scores = results['mean_test_score']
+    
+    # Urutkan berdasarkan skor
+    sorted_indices = np.argsort(scores)
+    sorted_labels = [labels[i] for i in sorted_indices]
+    sorted_scores = scores.iloc[sorted_indices]
+    
+    plt.figure(figsize=(10, max(6, len(labels) * 0.6)))
+    # Gunakan sns.barplot tanpa warning (assign y to hue and set legend=False)
+    ax = sns.barplot(x=sorted_scores, y=sorted_labels, hue=sorted_labels, palette='viridis', legend=False)
+    
+    plt.title('GridSearchCV Results - F1 Score for Hyperparameter Combinations', fontsize=14, pad=15)
+    plt.xlabel('Mean Test F1-Score', fontsize=12)
+    plt.ylabel('Hyperparameter Combinations', fontsize=12)
+    
+    # Set limit agar perbedaan skor lebih terlihat
+    min_score = min(sorted_scores)
+    max_score = max(sorted_scores)
+    padding = (max_score - min_score) * 0.1
+    if padding == 0:
+        padding = 0.05
+    plt.xlim([max(0, min_score - padding), min(1.0, max_score + padding * 2)])
+    
+    # Tambahkan angka skor pada bar
+    for index, value in enumerate(sorted_scores):
+        plt.text(value + (padding * 0.1), index, f'{value:.4f}', va='center', fontweight='bold')
+        
+    plt.tight_layout()
+    if save_path:
+        os.makedirs(os.path.dirname(save_path), exist_ok=True)
+        plt.savefig(save_path, dpi=300, bbox_inches='tight')
+        print(f"Grafik Hasil GridSearchCV disimpan ke: {save_path}")
+    plt.close()
 
